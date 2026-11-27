@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM DVMTR - Danh sách chi tiết Thủy điện, Nước sạch, Công nghiệp & Chủ rừng</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar CRM -->
+    <aside class="w-full lg:w-64 bg-emerald-950 text-emerald-50 flex-shrink-0 flex flex-col">
+      <div class="p-5 border-b border-emerald-800/70">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-xl font-bold">🌲</div>
+          <div>
+            <div class="font-bold text-base leading-tight">DVMTR CRM</div>
+            <div class="text-xs text-emerald-300">Tỉnh Quảng Ngãi</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-3 space-y-1 flex-1 text-sm">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-800 text-white font-medium">
+          📊 Tổng quan CRM
+        </button>
+        <button onclick="switchTab('don-vi-su-dung')" id="nav-don-vi-su-dung" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-emerald-900 text-emerald-100">
+          ⚡ Thủy điện / Nước / Công nghiệp
+        </button>
+        <button onclick="switchTab('chu-rung-xa')" id="nav-chu-rung-xa" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-emerald-900 text-emerald-100">
+          🌳 Chủ rừng & Xã, phường
+        </button>
+        <button onclick="switchTab('niem-yet')" id="nav-niem-yet" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-emerald-900 text-emerald-100">
+          📋 Niêm yết công khai (Chỉ xem)
+        </button>
+        <button onclick="switchTab('nhap-lieu')" id="nav-nhap-lieu" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-emerald-900 text-emerald-100">
+          📥 Cập nhật số liệu (CSV)
+        </button>
+      </nav>
+
+      <div class="p-4 m-3 rounded-xl bg-emerald-900/70 text-xs text-emerald-200 space-y-1">
+        <div class="font-semibold text-white">Dữ liệu đã nạp đầy đủ</div>
+        <div id="sidebarStats">Đang tải thống kê...</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-white border-b border-slate-200 px-4 lg:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <div>
+          <h1 id="page-title" class="text-lg lg:text-xl font-bold text-slate-900">Tổng quan quản trị DVMTR</h1>
+          <p id="page-subtitle" class="text-xs text-slate-500">Danh sách chi tiết đơn vị sử dụng DVMTR, chủ rừng và xã/phường</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="searchInput" oninput="renderAll()" type="text" placeholder="Tìm tên nhà máy, công ty, xã..."
+            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-600 w-56 sm:w-72" />
+          <select id="categoryFilter" onchange="renderAll()" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+            <option value="ALL">Tất cả nhóm</option>
+            <option value="THUY_DIEN">Cơ sở sản xuất thủy điện</option>
+            <option value="NUOC_SACH">Cơ sở nước sạch</option>
+            <option value="CONG_NGHIEP">Đơn vị sử dụng nước công nghiệp</option>
+            <option value="CHU_RUNG">Chủ rừng (Tổ chức / Xã / Hộ)</option>
+            <option value="XA_PHUONG">Xã, phường có diện tích rừng</option>
+          </select>
+        </div>
+      </header>
+
+      <main class="p-4 lg:p-7 space-y-6 flex-1">
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="text-xs font-medium text-slate-500">Nhà máy thủy điện trong danh sách</div>
+              <div id="kpi-hydro" class="text-2xl font-bold text-emerald-800 mt-1">0</div>
+              <div class="text-xs text-slate-500 mt-1">Bao gồm nội tỉnh, điều phối & KH 2026</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="text-xs font-medium text-slate-500">Cơ sở nước sạch trong danh sách</div>
+              <div id="kpi-water" class="text-2xl font-bold text-sky-700 mt-1">0</div>
+              <div class="text-xs text-slate-500 mt-1">Đơn vị cấp nước sinh hoạt & sản xuất</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="text-xs font-medium text-slate-500">Đơn vị nước công nghiệp</div>
+              <div id="kpi-industry" class="text-2xl font-bold text-amber-700 mt-1">0</div>
+              <div class="text-xs text-slate-500 mt-1">Nhà máy, khu công nghiệp, chế biến</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <div class="text-xs font-medium text-slate-500">Chủ rừng & Xã/phường đã nạp</div>
+              <div id="kpi-owners" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+              <div class="text-xs text-slate-500 mt-1">Tổ chức, BQL rừng, công ty LN, xã, hộ</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <h2 class="font-bold text-slate-900 mb-3">Top đơn vị có giá trị kế hoạch/điều chỉnh cao nhất (tỷ đồng)</h2>
+              <canvas id="topUnitsChart" height="180"></canvas>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+              <h2 class="font-bold text-slate-900 mb-3">Phân bổ số lượng bản ghi theo nhóm đối tượng</h2>
+              <canvas id="countChart" height="180"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DANH SÁCH THỦY ĐIỆN / NƯỚC SẠCH / CÔNG NGHIỆP -->
+        <section id="tab-don-vi-su-dung" class="tab-content hidden space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm overflow-x-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="font-bold text-slate-900">Danh sách chi tiết Thủy điện, Nước sạch & Công nghiệp</h2>
+              <span id="count-units" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800">0 bản ghi</span>
+            </div>
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 text-left">
+                  <th class="p-3 border-b">Mã / TT</th>
+                  <th class="p-3 border-b">Nhóm</th>
+                  <th class="p-3 border-b">Tên đơn vị / Nhà máy</th>
+                  <th class="p-3 border-b">Kỳ / Nguồn</th>
+                  <th class="p-3 border-b text-right">Số tiền KH/ĐC (đ)</th>
+                  <th class="p-3 border-b text-right">KH năm 2026 (đ)</th>
+                  <th class="p-3 border-b">Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody id="unitsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 3: DANH SÁCH CHỦ RỪNG & XÃ, PHƯỜNG -->
+        <section id="tab-chu-rung-xa" class="tab-content hidden space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm overflow-x-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="font-bold text-slate-900">Danh sách Chủ rừng & Xã, phường có diện tích rừng</h2>
+              <span id="count-owners" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800">0 bản ghi</span>
+            </div>
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 text-left">
+                  <th class="p-3 border-b">STT</th>
+                  <th class="p-3 border-b">Phân loại</th>
+                  <th class="p-3 border-b">Tên chủ rừng / Xã, phường</th>
+                  <th class="p-3 border-b text-right">DT rừng / Cung ứng (ha)</th>
+                  <th class="p-3 border-b text-right">DT chi trả / Quy đổi (ha)</th>
+                  <th class="p-3 border-b text-right">Đơn giá / Số tiền (đ)</th>
+                  <th class="p-3 border-b">Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody id="ownersBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 4: NIÊM YẾT CÔNG KHAI -->
+        <section id="tab-niem-yet" class="tab-content hidden space-y-5">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-emerald-950">📋 Niêm yết công khai — Tra cứu nhanh</div>
+              <div class="text-xs text-emerald-800">Hiển thị thẻ thông tin rõ ràng cho người dân, cộng đồng và tổ chức theo dõi</div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-700 text-white">🔒 Chỉ xem</span>
+          </div>
+          <div id="niemYetGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- TAB 5: NHẬP CSV -->
+        <section id="tab-nhap-lieu" class="tab-content hidden space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <h2 class="font-bold text-slate-900">Nạp thêm hoặc cập nhật danh sách từ file CSV</h2>
+            <p class="text-sm text-slate-600">
+              Hỗ trợ file <code>.csv</code> theo mẫu <code>code,group,name,period,amount,amount2026,note</code> để bổ sung thêm dòng mới vào danh sách đơn vị sử dụng DVMTR.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <input type="file" id="csvInput" accept=".csv" onchange="importCsv(event)"
+                class="block text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-800 hover:file:bg-emerald-100" />
+              <button onclick="downloadTemplate()" class="px-4 py-2 text-sm rounded-lg bg-slate-800 text-white hover:bg-slate-700">
+                Tải file CSV mẫu
+              </button>
+              <button onclick="resetAll()" class="px-4 py-2 text-sm rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50">
+                Khôi phục dữ liệu gốc
+              </button>
+            </div>
+            <div id="csvMessage" class="text-sm font-medium text-emerald-700"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const SEED_DATA = {
+      units: [
+        // THỦY ĐIỆN (QĐ 59 - Nội tỉnh Quảng Ngãi cũ)
+        { code: "QN-TD-01", group: "THUY_DIEN", name: "Nhà máy Thủy điện Hà Nang (Thủy điện Thiên Tân)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 2886633648, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-02", group: "THUY_DIEN", name: "Nhà máy Thủy điện Nước Trong", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 4059411804, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-03", group: "THUY_DIEN", name: "Nhà máy Thủy điện Sông Riềng (CP HP)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 562500756, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-04", group: "THUY_DIEN", name: "Nhà máy Thủy điện Cà Đú", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 412267464, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-05", group: "THUY_DIEN", name: "Nhà máy Thủy điện Huy Măng", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 309266136, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-06", group: "THUY_DIEN", name: "Nhà máy Thủy điện Sơn Tây (SOVICO Quảng Ngãi)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 3485322072, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-07", group: "THUY_DIEN", name: "Nhà máy Thủy điện Núi Ngang (HDT)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 118186812, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-08", group: "THUY_DIEN", name: "Nhà máy Thủy điện Kà Tinh (CP Thủy điện Trà Bồng)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 650874456, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-09", group: "THUY_DIEN", name: "Nhà máy Thủy điện ĐakBa (CP Bách Thiên Lộc)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 6015885048, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-10", group: "THUY_DIEN", name: "Nhà máy Thủy điện Thượng Sơn Tây", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1751006068, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-11", group: "THUY_DIEN", name: "Nhà máy Thủy điện Sông Liên 1", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 0, amount2026: 0, note: "Chưa đi vào hoạt động" },
+        { code: "QN-TD-12", group: "THUY_DIEN", name: "Nhà máy Thủy điện Trà Phong 1A, 1B (Hataco Tây Trà)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 0, amount2026: 0, note: "Chưa đi vào hoạt động" },
+        { code: "QN-TD-13", group: "THUY_DIEN", name: "Nhà máy Thủy điện Đakđrinh", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1744413109, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-14", group: "THUY_DIEN", name: "Nhà máy Thủy điện Định Bình", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 36889777, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-15", group: "THUY_DIEN", name: "Nhà máy Thủy điện Vĩnh Sơn 5", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 63387296, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-16", group: "THUY_DIEN", name: "Nhà máy Thủy điện Văn Phong", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 6140370, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-17", group: "THUY_DIEN", name: "Nhà máy Thủy điện Sơn Trà 1A, 1B (Đạt Phương Sơn Trà)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1041974389, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-18", group: "THUY_DIEN", name: "Nhà máy Thủy điện Sơn Trà 1C (Đạt Phương Sơn Trà)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 322783726, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-19", group: "THUY_DIEN", name: "Nhà máy Thủy điện Đăkre 2 (Thiên Tân)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 220373836, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-20", group: "THUY_DIEN", name: "Nhà máy Thủy điện Đồng Mít", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 133357575, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-21", group: "THUY_DIEN", name: "Nhà máy Thủy điện Nước Long (Nước Long - Đức Bảo)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1272858177, amount2026: 0, note: "Mức 36 đ/kWh" },
+        { code: "QN-TD-22", group: "THUY_DIEN", name: "Nhà máy Thủy điện Đak Robaye", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1244300236, amount2026: 0, note: "Mức 36 đ/kWh" },
+
+        // THỦY ĐIỆN (QĐ 69 - Nội tỉnh Kon Tum cũ)
+        { code: "KT-TD-1.1", group: "THUY_DIEN", name: "Nhà máy thủy điện Plei Krông", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 17737840656, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.2", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Ne", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1422738504, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.3", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Pô Ne", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2943946152, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.4", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Pô Ne 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 696063060, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.5", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Rơ Sa", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1421746452, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.6", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Rơ Sa 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 447284376, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.7", group: "THUY_DIEN", name: "Nhà máy thủy điện Kon Đào", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 114068592, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.8", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Psi 3", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2520758844, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.9", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Psi 4", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 5244191136, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.10", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Psi 5", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1492320096, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.11", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Pia", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 373019436, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.12", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Ter 1", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 682121736, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.13", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Ter 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 620195256, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.14", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Lô", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 5968755540, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.15", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Lây", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 748855800, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.16", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Gret", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 286792812, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.17", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Xú", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 300829320, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.18", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Pô Cô", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2117698956, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.19", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Psi", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2645023788, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.20", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Psi 2B", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2122996140, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.21", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Pru 1", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 956991528, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.22", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Lô 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1226794032, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.23", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Re", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 11327505624, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.24", group: "THUY_DIEN", name: "Nhà máy thủy điện Thượng Kon Tum", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 47784566196, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.25", group: "THUY_DIEN", name: "Nhà máy thủy điện Plei Kần", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1806093468, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.26", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Piu 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 824379985, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.27", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Trưa 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 375854688, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.28", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Trưa 1", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 538376760, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.29", group: "THUY_DIEN", name: "Nhà máy thủy điện Thượng Đăk Psi", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 845473644, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.30", group: "THUY_DIEN", name: "Nhà máy thủy điện BoKo 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2450687688, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.31", group: "THUY_DIEN", name: "Nhà máy thủy điện Nước Long 1", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 626937156, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.32", group: "THUY_DIEN", name: "Nhà máy thủy điện Nước Long 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1218483144, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.33", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Psi 6", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 55537092, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.34", group: "THUY_DIEN", name: "Nhà máy thủy điện Nam Vao 2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1176611508, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.35", group: "THUY_DIEN", name: "Nhà máy thủy điện Thượng Nam Vao", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1513840716, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.36", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Nghé", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1113138900, amount2026: 0, note: "Thu nội tỉnh" },
+        { code: "KT-TD-1.37", group: "THUY_DIEN", name: "Nhà máy thủy điện Nam Vao 1", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 291968136, amount2026: 0, note: "Thu nội tỉnh" },
+
+        // THỦY ĐIỆN (QĐ 69 - Quỹ VN điều phối)
+        { code: "VNFF-1.1", group: "THUY_DIEN", name: "Nhà máy thủy điện Ia Ly", period: "Điều phối 2025 (QĐ 69)", amount: 88433594517, amount2026: 70548677000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.2", group: "THUY_DIEN", name: "Nhà máy thủy điện Sê San 3", period: "Điều phối 2025 (QĐ 69)", amount: 33327105963, amount2026: 34640505000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.3", group: "THUY_DIEN", name: "Nhà máy thủy điện Sê San 3A", period: "Điều phối 2025 (QĐ 69)", amount: 12381153986, amount2026: 11887270000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.4", group: "THUY_DIEN", name: "Nhà máy thủy điện Sê San 4", period: "Điều phối 2025 (QĐ 69)", amount: 38894572970, amount2026: 35459080000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.5", group: "THUY_DIEN", name: "Nhà máy thủy điện Sê San 4A", period: "Điều phối 2025 (QĐ 69)", amount: 8906489114, amount2026: 8979146000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.6", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Mi 3", period: "Điều phối 2025 (QĐ 69)", amount: 7062199508, amount2026: 4816478000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.7", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Mi 4", period: "Điều phối 2025 (QĐ 69)", amount: 17406825452, amount2026: 14376768000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.8", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Mi 4C", period: "Điều phối 2025 (QĐ 69)", amount: 1176505671, amount2026: 1275061000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.9", group: "THUY_DIEN", name: "Nhà máy thủy điện Sông Tranh 2", period: "Điều phối 2025 (QĐ 69)", amount: 1946386609, amount2026: 1287266000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.10", group: "THUY_DIEN", name: "Nhà máy thủy điện Vĩnh Sơn 5", period: "Điều phối 2025 (QĐ 69)", amount: 22777016, amount2026: 102929000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.11", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Đrinh", period: "Điều phối 2025 (QĐ 69)", amount: 19978249114, amount2026: 18338828000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.12", group: "THUY_DIEN", name: "Nhà máy thủy điện Sơn Trà 1A", period: "Điều phối 2025 (QĐ 69)", amount: 10261448317, amount2026: 5362254000, note: "Sơn Trà 1AB điều phối 2025; tách 1A/1B KH 2026" },
+        { code: "VNFF-1.13", group: "THUY_DIEN", name: "Nhà máy thủy điện Sơn Trà 1B", period: "Điều phối 2025 (QĐ 69)", amount: 0, amount2026: 5362254000, note: "KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.14", group: "THUY_DIEN", name: "Nhà máy thủy điện Sơn Trà 1C", period: "Điều phối 2025 (QĐ 69)", amount: 1146912917, amount2026: 1038780000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.15", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Pô Ne 2AB", period: "Điều phối 2025 (QĐ 69)", amount: 266013536, amount2026: 230012000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.16", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Bla", period: "Điều phối 2025 (QĐ 69)", amount: 2589746506, amount2026: 2704041000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.17", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Bla 1", period: "Điều phối 2025 (QĐ 69)", amount: 1390476469, amount2026: 1630630000, note: "Có số liệu KH 2026 (36 đ/kWh)" },
+        { code: "VNFF-1.18", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăk Mi 2", period: "Điều phối 2025 (QĐ 69)", amount: 18945821642, amount2026: 0, note: "Điều phối 2025" },
+        { code: "VNFF-1.19", group: "THUY_DIEN", name: "Nhà máy thủy điện Đăkre 2", period: "Điều phối 2025 (QĐ 69)", amount: 994546281, amount2026: 0, note: "Điều phối 2025" },
+        { code: "VNFF-1.20", group: "THUY_DIEN", name: "Nhà máy thủy điện Đak Robaye", period: "Điều phối 2025 (QĐ 69)", amount: 217854896, amount2026: 0, note: "Điều phối 2025" },
+        { code: "VNFF-1.21", group: "THUY_DIEN", name: "Nhà máy thủy điện Nước Long", period: "Điều phối 2025 (QĐ 69)", amount: 3626352669, amount2026: 0, note: "Điều phối 2025" },
+
+        // NƯỚC SẠCH
+        { code: "QN-NS-1", group: "NUOC_SACH", name: "Nhà máy Nước khoáng Thạch Bích", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 3234312, amount2026: 0, note: "Mức 52 đ/m3" },
+        { code: "QN-NS-2", group: "NUOC_SACH", name: "Công ty CP Cấp thoát nước và Xây dựng Quảng Ngãi", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 574762032, amount2026: 0, note: "Mức 52 đ/m3" },
+        { code: "QN-NS-3", group: "NUOC_SACH", name: "Công ty CP Vinaconex Dung Quất", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 380328156, amount2026: 0, note: "Mức 52 đ/m3" },
+        { code: "QN-NS-4", group: "NUOC_SACH", name: "Trung tâm Nước sạch và Vệ sinh môi trường nông thôn", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 118814748, amount2026: 0, note: "Mức 52 đ/m3" },
+        { code: "QN-NS-5", group: "NUOC_SACH", name: "Đội quản lý trật tự xây dựng đô thị và môi trường huyện Lý Sơn", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 2687308, amount2026: 0, note: "Mức 52 đ/m3" },
+        { code: "QN-NS-6", group: "NUOC_SACH", name: "HTX dịch vụ điện Di Lăng", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 12850656, amount2026: 0, note: "Mức 52 đ/m3" },
+        { code: "QN-NS-7", group: "NUOC_SACH", name: "Công ty CP Đường Quảng Ngãi", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 11949603, amount2026: 0, note: "Mức 52 đ/m3" },
+        { code: "KT-NS-2.1", group: "NUOC_SACH", name: "Công trình cấp nước sạch sinh hoạt thị trấn Kon Rẫy", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1215188, amount2026: 886000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.2", group: "NUOC_SACH", name: "Cấp nước sinh hoạt Đăk Tô (Utility Water VN)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 22401236, amount2026: 3648000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.3", group: "NUOC_SACH", name: "Nhà máy nước sinh hoạt Ngọc Hồi (CP Cấp nước Đà Nẵng Ngọc Hồi)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 10074116, amount2026: 21887000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.4", group: "NUOC_SACH", name: "Cấp nước sinh hoạt trung tâm xã Đăk Pek", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 10074116, amount2026: 7296000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.5", group: "NUOC_SACH", name: "Cấp nước sinh hoạt xã Măng Đen", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 12828712, amount2026: 14591000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.6", group: "NUOC_SACH", name: "Cấp nước sinh hoạt cụm xã Diên Bình - Đăk Hrinh", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 5710276, amount2026: 7533000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.7", group: "NUOC_SACH", name: "Trạm cấp nước sinh hoạt xã Đăk La", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 4725968, amount2026: 6301000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.8", group: "NUOC_SACH", name: "Trạm cấp nước sinh hoạt xã Ia Chim", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2538224, amount2026: 3437000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.9", group: "NUOC_SACH", name: "Trạm cấp nước sinh hoạt xã Hòa Bình", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2732340, amount2026: 2995000, note: "Có dự toán thu KH 2026" },
+        { code: "KT-NS-2.10", group: "NUOC_SACH", name: "Trạm cấp nước sinh hoạt xã Đăk Cẩm", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 4324424, amount2026: 0, note: "KH điều chỉnh 2025 (QĐ 69)" },
+        { code: "KT-NS-2.11", group: "NUOC_SACH", name: "Trạm cấp nước sinh hoạt xã Tân Cảnh", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2281916, amount2026: 0, note: "KH điều chỉnh 2025 (QĐ 69)" },
+        { code: "KT-NS-2.12", group: "NUOC_SACH", name: "Cấp nước sạch KKT cửa khẩu quốc tế Bờ Y", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 12773904, amount2026: 0, note: "KH điều chỉnh 2025 (QĐ 69)" },
+        { code: "KT-NS-2.13", group: "NUOC_SACH", name: "Cấp nước sinh hoạt Đăk Hà", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 18994456, amount2026: 0, note: "KH điều chỉnh 2025 (QĐ 69)" },
+        { code: "KT-NS-2.14", group: "NUOC_SACH", name: "Cấp nước sinh hoạt thôn Kon Gung - Đắk Mút", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 408200, amount2026: 0, note: "KH điều chỉnh 2025 (QĐ 69)" },
+        { code: "KT-NS-2.15", group: "NUOC_SACH", name: "Nhà máy cấp nước Kon Tum (CP Cấp nước Kon Tum)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 177717748, amount2026: 0, note: "KH điều chỉnh 2025 (QĐ 69)" },
+        { code: "KT-NS-2.16", group: "NUOC_SACH", name: "Cấp nước sinh hoạt thị trấn Sa Thầy", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 0, amount2026: 0, note: "Điều chỉnh 0 đ" },
+        { code: "VNFF-2.1", group: "NUOC_SACH", name: "Nhà máy nước Đường Quảng Ngãi (CN CP Đường Quảng Ngãi)", period: "Điều phối 2025 (QĐ 69)", amount: 11505538, amount2026: 0, note: "Quỹ VN điều phối" },
+
+        // CÔNG NGHIỆP
+        { code: "QN-CN-1", group: "CONG_NGHIEP", name: "Nhà máy sản xuất tinh bột mỳ Quảng Ngãi - Cơ sở Sơn Hà", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 20937020, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-2", group: "CONG_NGHIEP", name: "Công ty CP Thép Hòa Phát Dung Quất", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1359744600, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-3", group: "CONG_NGHIEP", name: "Công ty CP Pha Đin", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1500000, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-4", group: "CONG_NGHIEP", name: "Công ty CP Giấy Thiên Long", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 456250, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-5", group: "CONG_NGHIEP", name: "Công ty TNHH MTV Thủy sản Bảo Nguyên", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 365000, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-6", group: "CONG_NGHIEP", name: "Nhà máy bê tông Việt Nhật (CP Xây dựng Đô thị & KCN)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 216250, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-7", group: "CONG_NGHIEP", name: "Công ty TNHH Thủy sản Phùng Hưng", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1659700, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-8", group: "CONG_NGHIEP", name: "Nhà máy điện Bình Nguyên (CP Năng lượng & CN cao Trường Thành)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1095000, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-9", group: "CONG_NGHIEP", name: "Công ty TNHH Một thành viên 19/5", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 321472, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-10", group: "CONG_NGHIEP", name: "Công ty CP 28 Quảng Ngãi", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 547500, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-11", group: "CONG_NGHIEP", name: "Công ty TNHH Đại Long", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 365000, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-12", group: "CONG_NGHIEP", name: "Công ty TNHH MTV KO - Nam seafood", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 547500, amount2026: 0, note: "Nhận chuyển nhượng từ Thủy sản Thanh Mai" },
+        { code: "QN-CN-13", group: "CONG_NGHIEP", name: "Công ty TNHH Sản xuất và Thương mại Sinh Lộc", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 456250, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-14", group: "CONG_NGHIEP", name: "Nhà máy xử lý rác thải sinh hoạt (CP ĐT & PTXD Miền Bắc)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 954110, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-15", group: "CONG_NGHIEP", name: "Nhà máy xử lý rác Lý Sơn (CP TM - XD Đa Lộc)", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 298150, amount2026: 322000, note: "Có số liệu KH 2026 (50 đ/m3)" },
+        { code: "QN-CN-16", group: "CONG_NGHIEP", name: "Công ty TNHH VSIP Quảng Ngãi", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 86250950, amount2026: 116513000, note: "Có số liệu KH 2026 (50 đ/m3)" },
+        { code: "QN-CN-17", group: "CONG_NGHIEP", name: "Công ty TNHH MTV Khai thác công trình Thủy lợi Quảng Ngãi", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 18084640, amount2026: 17100000, note: "Có số liệu KH 2026 (50 đ/m3)" },
+        { code: "QN-CN-18", group: "CONG_NGHIEP", name: "Công ty CP Bê tông và Xây dựng Dung Quất", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1733750, amount2026: 1734000, note: "Có số liệu KH 2026 (50 đ/m3)" },
+        { code: "QN-CN-19", group: "CONG_NGHIEP", name: "Công ty TNHH MTV Đầu tư, Xây dựng và KD dịch vụ Quảng Ngãi", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1327000, amount2026: 0, note: "Mức 50 đ/m3" },
+        { code: "QN-CN-20", group: "CONG_NGHIEP", name: "Công ty CP Cơ - Điện - Môi trường Lilama", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 1678350, amount2026: 3285000, note: "Có số liệu KH 2026 (50 đ/m3)" },
+        { code: "QN-CN-21", group: "CONG_NGHIEP", name: "Công ty TNHH MTV Nhựa Phúc Hà Dung Quất", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 529250, amount2026: 529000, note: "Có số liệu KH 2026 (50 đ/m3)" },
+        { code: "QN-CN-22", group: "CONG_NGHIEP", name: "Chi nhánh Công ty TNHH MTV dịch vụ KCN IDICO tại Quảng Ngãi", period: "KH điều chỉnh 2025 (QĐ 59)", amount: 845050, amount2026: 900000, note: "Có số liệu KH 2026 (50 đ/m3)" },
+        { code: "KT-CN-3.1", group: "CONG_NGHIEP", name: "Cơ sở chế biến sản phẩm tinh bột từ nông sản (CP Phương Hoa Kon Tum)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 9276750, amount2026: 9277000, note: "50 đ/m3" },
+        { code: "KT-CN-3.2", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su Sa Thầy (CP Cao su Sa Thầy)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 8450000, amount2026: 8450000, note: "50 đ/m3" },
+        { code: "KT-CN-3.3", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su Ya Chim (TNHH MTV Cao su Kon Tum)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 10083000, amount2026: 10083000, note: "50 đ/m3" },
+        { code: "KT-CN-3.4", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su Ngọc Hồi (TNHH MTV Cao su Kon Tum)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 6625000, amount2026: 6625000, note: "50 đ/m3" },
+        { code: "KT-CN-3.5", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su số 6 (TNHH MTV 78)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 8775000, amount2026: 7020000, note: "50 đ/m3" },
+        { code: "KT-CN-3.6", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su (TNHH Vạn Lợi)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 3915000, amount2026: 4300000, note: "50 đ/m3" },
+        { code: "KT-CN-3.7", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su Đại Lợi (TNHH Cao su Đại Lợi Kon Tum)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 6885000, amount2026: 6885000, note: "50 đ/m3" },
+        { code: "KT-CN-3.8", group: "CONG_NGHIEP", name: "Nhà máy đường Kon Tum (CP Đường Kon Tum)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 30479067, amount2026: 30479000, note: "50 đ/m3" },
+        { code: "KT-CN-3.9", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su Thuận Lợi (TNHH MTV Thuận Lợi)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 1470564, amount2026: 1500000, note: "50 đ/m3" },
+        { code: "KT-CN-3.10", group: "CONG_NGHIEP", name: "Nhà máy cồn và tinh bột sắn Đăk Tô (CN CP Nông sản Thực phẩm QN)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 66703100, amount2026: 62500000, note: "50 đ/m3" },
+        { code: "KT-CN-3.11", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su APT - Kon Tum", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 14312000, amount2026: 15660000, note: "50 đ/m3" },
+        { code: "KT-CN-3.12", group: "CONG_NGHIEP", name: "Nhà máy chế biến tinh bột sắn (TNHH Tinh bột sắn Tây Nguyên - Đăk Hà)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 9955600, amount2026: 9882000, note: "50 đ/m3" },
+        { code: "KT-CN-3.13", group: "CONG_NGHIEP", name: "Công trình khai thác, chế biến quặng vàng Đăk Blô (CP Tấn Phát)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2138500, amount2026: 1711000, note: "50 đ/m3" },
+        { code: "KT-CN-3.14", group: "CONG_NGHIEP", name: "Công ty TNHH tinh bột sắn Kon Tum", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 27775750, amount2026: 30000000, note: "50 đ/m3" },
+        { code: "KT-CN-3.15", group: "CONG_NGHIEP", name: "Nhà máy chế biến tinh bột sắn ViNa Kon Tum (CP XNK Nông sản Vi Na)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 19020771, amount2026: 10000000, note: "50 đ/m3" },
+        { code: "KT-CN-3.16", group: "CONG_NGHIEP", name: "Nhà máy chế biến tinh bột sắn Kon Rẫy (CP Tinh bột sắn Tây Nguyên)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 17506000, amount2026: 17506000, note: "50 đ/m3" },
+        { code: "KT-CN-3.17", group: "CONG_NGHIEP", name: "Nhà máy tinh bột sắn Kon Tum (CN CP Tinh bột sắn Phú Yên)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 2263226, amount2026: 7500000, note: "50 đ/m3" },
+        { code: "KT-CN-3.18", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su Chư Mom Ray (TNHH MTV Cao su Chư Mom Ray)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 8490000, amount2026: 8490000, note: "50 đ/m3" },
+        { code: "KT-CN-3.19", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su (CP Đầu tư Phát triển Duy Tân)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 16500000, amount2026: 16500000, note: "50 đ/m3" },
+        { code: "KT-CN-3.20", group: "CONG_NGHIEP", name: "Nhà máy sản xuất gốm sứ và VLXD chất lượng cao (TNHH Hòa Nghĩa)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 73000, amount2026: 73000, note: "50 đ/m3" },
+        { code: "KT-CN-3.21", group: "CONG_NGHIEP", name: "Nhà máy sản xuất gạch Tuynel (TNHH Hòa Nghĩa)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 73000, amount2026: 73000, note: "50 đ/m3" },
+        { code: "KT-CN-3.22", group: "CONG_NGHIEP", name: "Nhà máy chế biến mủ cao su số 5 (TNHH MTV 732)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 4848400, amount2026: 4860000, note: "50 đ/m3" },
+        { code: "KT-CN-3.23", group: "CONG_NGHIEP", name: "Nhà máy sản xuất gạch Tuynel (TNHH MTV 732)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 63875, amount2026: 64000, note: "50 đ/m3" },
+        { code: "KT-CN-3.24", group: "CONG_NGHIEP", name: "Nhà máy sản xuất gạch Tuynel - gạch không nung Hùng Phát CS2", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 474500, amount2026: 477000, note: "50 đ/m3" },
+        { code: "KT-CN-3.25", group: "CONG_NGHIEP", name: "Nhà máy sản xuất gạch không nung & gạch Tuynel (TNHH Phúc Thịnh Phát KT)", period: "KH điều chỉnh 2025 (QĐ 69)", amount: 570000, amount2026: 459000, note: "50 đ/m3" }
+      ],
+
+      ownersAndCommunes: [
+        // CHỦ RỪNG TỔ CHỨC / CÔNG TY LN / DOANH NGHIỆP / BQL
+        { stt: "1.3.1", type: "CHU_RUNG", name: "Công ty TNHH MTV Lâm nghiệp Ngọc Hồi", area1: 21663.66, area2: 7547.41, val: 927903, note: "Hệ số K = 1; cột giá trị hiển thị theo bảng chi trả/đơn giá" },
+        { stt: "1.3.2", type: "CHU_RUNG", name: "Công ty TNHH MTV Lâm nghiệp Kon Plông", area1: 46813.03, area2: 43638.93, val: 1015630, note: "Hệ số K = 1" },
+        { stt: "1.3.3", type: "CHU_RUNG", name: "Công ty TNHH MTV Lâm nghiệp Kon Rẫy", area1: 26679.40, area2: 26392.43, val: 953588, note: "Hệ số K = 1" },
+        { stt: "1.3.4", type: "CHU_RUNG", name: "Công ty TNHH MTV Lâm nghiệp Đăk Glei", area1: 19672.73, area2: 19672.73, val: 971330, note: "Hệ số K = 1" },
+        { stt: "1.3.5", type: "CHU_RUNG", name: "Công ty TNHH MTV Lâm nghiệp Đăk Tô", area1: 23917.27, area2: 23917.27, val: 989742, note: "Hệ số K = 1" },
+        { stt: "1.3.6", type: "CHU_RUNG", name: "Công ty TNHH MTV Lâm nghiệp IaHrai", area1: 35417.86, area2: 17441.04, val: 949412, note: "Hệ số K = 1" },
+        { stt: "1.3.7", type: "CHU_RUNG", name: "Công ty TNHH MTV Lâm nghiệp Sa Thầy", area1: 22830.46, area2: 9790.04, val: 949412, note: "Hệ số K = 1" },
+        { stt: "1.3.8", type: "CHU_RUNG", name: "Cty TNHH MTV Lâm Nghiệp Ba Tô", area1: 5671.87, area2: 1270.76, val: 435006, note: "Hệ số K = 1" },
+        { stt: "1.3.9", type: "CHU_RUNG", name: "Cty TNHH MTV Lâm Nghiệp Ba Tơ", area1: 285.96, area2: 0, val: 0, note: "Hệ số K = 1" },
+        { stt: "3.2.1", type: "CHU_RUNG", name: "Doanh nghiệp tư nhân Phú Thịnh", area1: 1388.14, area2: 1388.14, val: 1139486, note: "Tổ chức khác (1 đơn vị)" },
+        { stt: "3.2.2", type: "CHU_RUNG", name: "Công ty cổ phần Sâm Ngọc Linh Kon Tum", area1: 4416.49, area2: 4416.49, val: 1466202, note: "Tổ chức khác (1 đơn vị)" },
+        { stt: "3.2.3", type: "CHU_RUNG", name: "Trung đoàn 24", area1: 247.04, area2: 247.04, val: 957396, note: "Tổ chức khác (1 đơn vị)" },
+        { stt: "3.2.4", type: "CHU_RUNG", name: "Trung tâm ươm tạo và hỗ trợ doanh nghiệp khoa học và công nghệ", area1: 19.03, area2: 19.03, val: 1380874, note: "Tổ chức khác (1 đơn vị)" },
+        { stt: "3.2.5", type: "CHU_RUNG", name: "Công ty cổ phần VinGin", area1: 2523.30, area2: 2523.30, val: 1135279, note: "Tổ chức khác (1 đơn vị)" },
+        { stt: "3.2.6", type: "CHU_RUNG", name: "Trường Cao đẳng công nghiệp và nông lâm Nam bộ", area1: 41.87, area2: 41.87, val: 949412, note: "Tổ chức khác (1 đơn vị)" },
+        { stt: "3.2.7", type: "CHU_RUNG", name: "Công ty Cổ phần MDEN", area1: 41.41, area2: 41.41, val: 949412, note: "Tổ chức khác (1 đơn vị)" },
+
+        // CHỦ RỪNG XÃ / HỘ / CỘNG ĐỒNG TRONG BẢNG RÀ SOÁT
+        { stt: "2.30", type: "CHU_RUNG", name: "Xã Ba Tô (Hộ gia đình, cá nhân + Cộng đồng)", area1: 3343.09, area2: 21.00, val: 435000, note: "37 đối tượng (23 hộ/cá nhân: 60,00 ha; 14 cộng đồng: 3.283,09 ha)" },
+        { stt: "2.31", type: "CHU_RUNG", name: "Xã Ba Xa (Hộ gia đình, cá nhân + Cộng đồng)", area1: 797.81, area2: 0, val: 0, note: "12 đối tượng (10 hộ/cá nhân: 32,92 ha; 2 cộng đồng: 764,89 ha)" },
+        { stt: "2.32", type: "CHU_RUNG", name: "Xã Đặng Thùy Trâm (Hộ gia đình, cá nhân + Cộng đồng)", area1: 1529.49, area2: 0, val: 0, note: "13 đối tượng (4 hộ/cá nhân: 2,86 ha; 9 cộng đồng: 1.526,63 ha)" },
+        { stt: "2.33", type: "CHU_RUNG", name: "Xã Sơn Tây (Hộ gia đình, cá nhân)", area1: 272.07, area2: 74.04, val: 709633, note: "78 đối tượng (72 hộ/cá nhân: 237,72 ha, chi trả 67,77 ha)" },
+
+        // XÃ, PHƯỜNG CÓ DIỆN TÍCH RỪNG CUNG ỨNG DVMTR THỰC HIỆN BÁO CÁO
+        { stt: "1", type: "XA_PHUONG", name: "UBND xã Xốp", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "2", type: "XA_PHUONG", name: "UBND xã Đăk Tô", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "3", type: "XA_PHUONG", name: "UBND xã Kon Đào", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "4", type: "XA_PHUONG", name: "UBND xã Ngọc Tụ", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "5", type: "XA_PHUONG", name: "UBND xã Rờ Kơi", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "6", type: "XA_PHUONG", name: "UBND xã Sa Bình", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "7", type: "XA_PHUONG", name: "UBND xã IaLy", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "8", type: "XA_PHUONG", name: "UBND xã Đăk Rve", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "9", type: "XA_PHUONG", name: "UBND xã Măng Đen", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "10", type: "XA_PHUONG", name: "UBND xã Măng Bút", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "11", type: "XA_PHUONG", name: "UBND xã Kon Plông", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "12", type: "XA_PHUONG", name: "UBND xã Đăk Mar", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "13", type: "XA_PHUONG", name: "UBND xã Đăk Pxi", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" },
+        { stt: "14", type: "XA_PHUONG", name: "UBND xã Ngọk Réo", area1: 0, area2: 0, val: 0, note: "Tổng hợp các xã, phường có diện tích rừng cung ứng DVMTR thực hiện báo cáo" }
+      ]
+    };
+
+    let db = JSON.parse(localStorage.getItem("dvmtr_full_db")) || structuredClone(SEED_DATA);
+    let chartTop, chartCount;
+
+    const GROUP_LABEL = {
+      THUY_DIEN: "Thủy điện",
+      NUOC_SACH: "Nước sạch",
+      CONG_NGHIEP: "Công nghiệp",
+      CHU_RUNG: "Chủ rừng",
+      XA_PHUONG: "Xã / Phường"
+    };
+
+    const fmtVnd = (n) => new Intl.NumberFormat("vi-VN").format(Math.round(Number(n || 0))) + " đ";
+    const fmtHa = (n) => Number(n || 0) > 0 ? new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n)) + " ha" : "—";
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.remove("bg-emerald-800", "text-white", "font-medium");
+        b.classList.add("text-emerald-100");
+      });
+      const act = document.getElementById("nav-" + tab);
+      act.classList.add("bg-emerald-800", "text-white", "font-medium");
+      act.classList.remove("text-emerald-100");
+    }
+
+    function matchSearchAndCat(text, cat) {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const sel = document.getElementById("categoryFilter").value;
+      const okCat = sel === "ALL" || sel === cat;
+      const okQ = !q || text.toLowerCase().includes(q);
+      return okCat && okQ;
+    }
+
+    function renderAll() {
+      const hydroCnt = db.units.filter(u => u.group === "THUY_DIEN").length;
+      const waterCnt = db.units.filter(u => u.group === "NUOC_SACH").length;
+      const indCnt = db.units.filter(u => u.group === "CONG_NGHIEP").length;
+      const ownCnt = db.ownersAndCommunes.length;
+
+      document.getElementById("kpi-hydro").textContent = hydroCnt;
+      document.getElementById("kpi-water").textContent = waterCnt;
+      document.getElementById("kpi-industry").textContent = indCnt;
+      document.getElementById("kpi-owners").textContent = ownCnt;
+      document.getElementById("sidebarStats").innerHTML = `
+        • Thủy điện: ${hydroCnt} dòng<br/>
+        • Nước sạch: ${waterCnt} dòng<br/>
+        • Công nghiệp: ${indCnt} dòng<br/>
+        • Chủ rừng & Xã: ${ownCnt} dòng
+      `;
+
+      const filteredUnits = db.units.filter(u => matchSearchAndCat(`${u.code} ${u.name} ${u.period} ${u.note}`, u.group));
+      const unitsBody = document.getElementById("unitsBody");
+      unitsBody.innerHTML = "";
+      filteredUnits.forEach(u => {
+        unitsBody.innerHTML += `
+          <tr>
+            <td class="p-3 font-mono text-xs text-slate-600">${u.code}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">${GROUP_LABEL[u.group] || u.group}</span></td>
+            <td class="p-3 font-medium text-slate-900">${u.name}</td>
+            <td class="p-3 text-xs text-slate-600">${u.period}</td>
+            <td class="p-3 text-right font-semibold text-emerald-800">${fmtVnd(u.amount)}</td>
+            <td class="p-3 text-right">${Number(u.amount2026) > 0 ? fmtVnd(u.amount2026) : "—"}</td>
+            <td class="p-3 text-xs text-slate-500">${u.note || ""}</td>
+          </tr>`;
+      });
+      document.getElementById("count-units").textContent = `${filteredUnits.length} bản ghi`;
+
+      const filteredOwners = db.ownersAndCommunes.filter(o => matchSearchAndCat(`${o.stt} ${o.name} ${o.note}`, o.type));
+      const ownersBody = document.getElementById("ownersBody");
+      ownersBody.innerHTML = "";
+      filteredOwners.forEach(o => {
+        ownersBody.innerHTML += `
+          <tr>
+            <td class="p-3 font-mono text-xs">${o.stt}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800">${GROUP_LABEL[o.type] || o.type}</span></td>
+            <td class="p-3 font-medium text-slate-900">${o.name}</td>
+            <td class="p-3 text-right">${fmtHa(o.area1)}</td>
+            <td class="p-3 text-right">${fmtHa(o.area2)}</td>
+            <td class="p-3 text-right font-semibold">${Number(o.val) > 0 ? fmtVnd(o.val) : "—"}</td>
+            <td class="p-3 text-xs text-slate-500">${o.note || ""}</td>
+          </tr>`;
+      });
+      document.getElementById("count-owners").textContent = `${filteredOwners.length} bản ghi`;
+
+      const niemYetGrid = document.getElementById("niemYetGrid");
+      niemYetGrid.innerHTML = "";
+      filteredUnits.slice(0, 30).forEach(u => {
+        niemYetGrid.innerHTML += `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-1.5">
+            <div class="text-xs font-semibold text-emerald-700">${GROUP_LABEL[u.group]} • ${u.code}</div>
+            <div class="font-bold text-slate-900 text-sm">${u.name}</div>
+            <div class="text-lg font-bold text-emerald-800">${fmtVnd(u.amount)}</div>
+            <div class="text-xs text-slate-500">${u.period}${Number(u.amount2026) > 0 ? " • KH 2026: " + fmtVnd(u.amount2026) : ""}</div>
+          </div>`;
+      });
+
+      drawCharts(hydroCnt, waterCnt, indCnt, ownCnt);
+    }
+
+    function drawCharts(hydroCnt, waterCnt, indCnt, ownCnt) {
+      const top5 = [...db.units]
+        .sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
+        .slice(0, 6);
+
+      const c1 = document.getElementById("topUnitsChart").getContext("2d");
+      if (chartTop) chartTop.destroy();
+      chartTop = new Chart(c1, {
+        type: "bar",
+        data: {
+          labels: top5.map(x => x.name.replace(/^Nhà máy thủy điện\s+/i, "TĐ ").slice(0, 22)),
+          datasets: [{
+            label: "Giá trị (tỷ đồng)",
+            data: top5.map(x => Number((Number(x.amount || 0) / 1e9).toFixed(2))),
+            backgroundColor: "#059669"
+          }]
+        },
+        options: { responsive: true }
+      });
+
+      const c2 = document.getElementById("countChart").getContext("2d");
+      if (chartCount) chartCount.destroy();
+      chartCount = new Chart(c2, {
+        type: "doughnut",
+        data: {
+          labels: ["Thủy điện", "Nước sạch", "Công nghiệp", "Chủ rừng & Xã"],
+          datasets: [{
+            data: [hydroCnt, waterCnt, indCnt, ownCnt],
+            backgroundColor: ["#065f46", "#0284c7", "#d97706", "#65a30d"]
+          }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    function importCsv(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        const added = lines.slice(1).map((line, idx) => {
+          const [code, group, name, period, amount, amount2026, note] = line.split(",");
+          return {
+            code: (code || "CSV-" + (idx + 1)).trim(),
+            group: (group || "CONG_NGHIEP").trim(),
+            name: (name || "").trim(),
+            period: (period || "Cập nhật CSV").trim(),
+            amount: Number(amount || 0),
+            amount2026: Number(amount2026 || 0),
+            note: (note || "").trim()
+          };
+        }).filter(r => r.name);
+
+        if (added.length) {
+          db.units = [...added, ...db.units];
+          localStorage.setItem("dvmtr_full_db", JSON.stringify(db));
+          document.getElementById("csvMessage").textContent = `Đã thêm ${added.length} bản ghi từ file ${file.name}.`;
+          renderAll();
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function downloadTemplate() {
+      const sample = [
+        "code,group,name,period,amount,amount2026,note",
+        "NEW-01,THUY_DIEN,Nhà máy thủy điện mẫu,Kế hoạch 2026,0,1500000000,Dữ liệu bổ sung"
+      ].join("\n");
+      const blob = new Blob(["\uFEFF" + sample], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mau_bo_sung_dvmtr.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAll() {
+      localStorage.removeItem("dvmtr_full_db");
+      db = structuredClone(SEED_DATA);
+      document.getElementById("csvMessage").textContent = "Đã khôi phục toàn bộ dữ liệu gốc.";
+      renderAll();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
