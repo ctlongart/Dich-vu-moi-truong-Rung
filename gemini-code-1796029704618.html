@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DVMTR Xã Đăk Long — Đồng bộ Google Sheets & Cập nhật 2027</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #e8f5e9;
+      --accent: #0d47a1;
+      --warn-bg: #fff8e1;
+      --warn-border: #ffb300;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #1b5e20, #2e7d32);
+      color: #fff;
+      padding: 20px 16px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 12px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
+    header p {
+      margin: 0;
+      font-size: 0.92rem;
+      opacity: 0.92;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .sync-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .sync-row input[type="url"] {
+      flex: 1 1 320px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    button, .btn-label {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .status-bar {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--primary);
+    }
+    .warning-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      display: none;
+    }
+    .warning-box ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+      color: var(--primary);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>HỆ THỐNG DỊCH VỤ MÔI TRƯỜNG RỪNG — XÃ ĐĂK LONG</h1>
+      <p>Tích hợp Google Sheets phân quyền địa bàn • Tự động nhận diện & cập nhật dữ liệu (hỗ trợ cập nhật năm 2027)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <h2>Kết nối Google Sheets của cán bộ địa bàn</h2>
+      <div class="sync-row">
+        <input
+          type="url"
+          id="sheetUrlInput"
+          placeholder="Dán link Web App Google Sheets tại đây (VD: https://script.google.com/macros/s/.../exec)"
+        />
+        <button class="btn-primary" id="btnSync">Đồng bộ từ Google Sheets</button>
+        <button class="btn-secondary" id="btnExportCsv">Tải CSV</button>
+        <label class="btn-label btn-secondary" for="csvFileInput">Nạp file CSV</label>
+        <input type="file" id="csvFileInput" accept=".csv" style="display:none" />
+      </div>
+      <div class="status-bar" id="statusText">Đang hiển thị dữ liệu mẫu của xã Đăk Long (sẵn sàng cập nhật năm 2027).</div>
+
+      <div class="warning-box" id="warningBox">
+        <strong>Cảnh báo tự động từ hệ thống nhận diện:</strong>
+        <ul id="warningList"></ul>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Năm dữ liệu / Địa bàn</div>
+        <div class="stat-value" id="statYearCommune">2027 • Đăk Long</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tổng diện tích cung ứng (ha)</div>
+        <div class="stat-value" id="statSupply">0,00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tổng diện tích chi trả (ha)</div>
+        <div class="stat-value" id="statPay">0,000</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Số dòng lô / đơn vị</div>
+        <div class="stat-value" id="statRows">0</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Tổng hợp theo Cộng đồng thôn</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cộng đồng thôn / Bên cung ứng</th>
+              <th class="num">Số dòng</th>
+              <th class="num">DT cung ứng (ha)</th>
+              <th class="num">DT chi trả (ha)</th>
+            </tr>
+          </thead>
+          <tbody id="summaryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Danh sách chi tiết lô rừng / dữ liệu cập nhật</h2>
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Tìm thôn, lô, khoảnh, tiểu khu, ghi chú..." />
+        <select id="communityFilter">
+          <option value="">-- Tất cả cộng đồng thôn --</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Năm</th>
+              <th>STT</th>
+              <th>Bên cung ứng DVMTR</th>
+              <th>Lô</th>
+              <th>Khoảnh</th>
+              <th>Tiểu khu</th>
+              <th class="num">DT cung ứng (ha)</th>
+              <th class="num">Hệ số K</th>
+              <th class="num">DT chi trả (ha)</th>
+              <th>Trạng thái</th>
+              <th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_URL_KEY = 'daklong_sheets_webapp_url_v1';
+    const STORAGE_DATA_KEY = 'daklong_dvmtr_latest_data_v1';
+
+    const DEFAULT_DATA = {
+      updatedAt: new Date().toISOString(),
+      year: 2027,
+      commune: 'Đăk Long',
+      totalRows: 8,
+      totalSupplyHa: 1083.98,
+      totalPayHa: 975.582,
+      warnings: [],
+      records: [
+        { year: 2027, commune: 'Đăk Long', stt: '1', community: 'CĐ thôn Đăk Ôn', lo: '8', khoanh: '5', tieuKhu: '135', supplyAreaHa: 208.54, kFactor: 0.9, payAreaHa: 187.686, status: 'TXB / SXGL', note: 'Dữ liệu khởi tạo sẵn sàng sửa cho năm 2027' },
+        { year: 2027, commune: 'Đăk Long', stt: '2', community: 'CĐ thôn Đăk Tu', lo: '1', khoanh: '2', tieuKhu: '136', supplyAreaHa: 217.37, kFactor: 0.9, payAreaHa: 195.633, status: 'HG1 / SXGL', note: '' },
+        { year: 2027, commune: 'Đăk Long', stt: '3', community: 'CĐ thôn Đăk Xây', lo: '3', khoanh: '4', tieuKhu: '137', supplyAreaHa: 222.28, kFactor: 0.9, payAreaHa: 200.052, status: 'TXB / SXTN', note: '' },
+        { year: 2027, commune: 'Đăk Long', stt: '4', community: 'CĐ thôn Đăk Ác', lo: '2', khoanh: '1', tieuKhu: '138', supplyAreaHa: 14.64, kFactor: 0.9, payAreaHa: 13.176, status: 'HG1 / SX', note: '' },
+        { year: 2027, commune: 'Đăk Long', stt: '5', community: 'CĐ thôn Dục Lang', lo: '5', khoanh: '6', tieuKhu: '139', supplyAreaHa: 112.76, kFactor: 0.9, payAreaHa: 101.484, status: 'TXP / SXGL', note: '' },
+        { year: 2027, commune: 'Đăk Long', stt: '6', community: 'CĐ thôn Măng Tách', lo: '4', khoanh: '3', tieuKhu: '140', supplyAreaHa: 169.20, kFactor: 0.9, payAreaHa: 152.28, status: 'TXB / SXGL', note: '' },
+        { year: 2027, commune: 'Đăk Long', stt: '7', community: 'CĐ thôn Pênh Blong', lo: '7', khoanh: '8', tieuKhu: '141', supplyAreaHa: 159.09, kFactor: 0.9, payAreaHa: 143.181, status: 'HG1 / SXTN', note: '' },
+        { year: 2027, commune: 'Đăk Long', stt: '8', community: 'CĐ thôn Vai Trang', lo: '1', khoanh: '1', tieuKhu: '142', supplyAreaHa: 2.10, kFactor: 0.9, payAreaHa: 1.89, status: 'TXN / SX', note: '' }
+      ]
+    };
+
+    let currentDataset = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || 'null') || DEFAULT_DATA;
+
+    function fmtNum(n, decimals = 2) {
+      const val = Number(n) || 0;
+      return val.toLocaleString('vi-VN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function renderAll(data) {
+      currentDataset = data;
+      const records = Array.isArray(data.records) ? data.records : [];
+      const firstRec = records[0] || {};
+      const year = data.year || firstRec.year || '2027';
+      const commune = data.commune || firstRec.commune || 'Đăk Long';
+
+      const totalSupply = data.totalSupplyHa ?? records.reduce((acc, r) => acc + (Number(r.supplyAreaHa) || 0), 0);
+      const totalPay = data.totalPayHa ?? records.reduce((acc, r) => acc + (Number(r.payAreaHa) || 0), 0);
+
+      document.getElementById('statYearCommune').textContent = `${year} • ${commune}`;
+      document.getElementById('statSupply').textContent = fmtNum(totalSupply, 2);
+      document.getElementById('statPay').textContent = fmtNum(totalPay, 3);
+      document.getElementById('statRows').textContent = String(records.length);
+
+      const warnBox = document.getElementById('warningBox');
+      const warnList = document.getElementById('warningList');
+      const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+      if (warnings.length > 0) {
+        warnList.innerHTML = warnings.map(w => `<li>${escapeHtml(w)}</li>`).join('');
+        warnBox.style.display = 'block';
+      } else {
+        warnBox.style.display = 'none';
+      }
+
+      // Tổng hợp theo cộng đồng thôn
+      const mapComm = {};
+      records.forEach(r => {
+        const c = r.community || 'Chưa xác định';
+        if (!mapComm[c]) mapComm[c] = { community: c, count: 0, supply: 0, pay: 0 };
+        mapComm[c].count += 1;
+        mapComm[c].supply += Number(r.supplyAreaHa) || 0;
+        mapComm[c].pay += Number(r.payAreaHa) || 0;
+      });
+      const summaryArr = Object.values(mapComm);
+      document.getElementById('summaryBody').innerHTML = summaryArr.map(item => `
+        <tr>
+          <td>${escapeHtml(item.community)}</td>
+          <td class="num">${item.count}</td>
+          <td class="num">${fmtNum(item.supply, 2)}</td>
+          <td class="num">${fmtNum(item.pay, 3)}</td>
+        </tr>
+      `).join('');
+
+      // Cập nhật bộ lọc cộng đồng
+      const filterEl = document.getElementById('communityFilter');
+      const prevSelected = filterEl.value;
+      filterEl.innerHTML = '<option value="">-- Tất cả cộng đồng thôn --</option>' +
+        summaryArr.map(item => `<option value="${escapeHtml(item.community)}">${escapeHtml(item.community)}</option>`).join('');
+      if (summaryArr.some(x => x.community === prevSelected)) {
+        filterEl.value = prevSelected;
+      }
+
+      renderDetailTable(records);
+    }
+
+    function renderDetailTable(records) {
+      const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+      const selectedComm = document.getElementById('communityFilter').value;
+
+      const filtered = records.filter(r => {
+        const matchComm = !selectedComm || r.community === selectedComm;
+        const hay = `${r.community} ${r.lo} ${r.khoanh} ${r.tieuKhu} ${r.status} ${r.note}`.toLowerCase();
+        const matchKw = !kw || hay.includes(kw);
+        return matchComm && matchKw;
+      });
+
+      document.getElementById('detailBody').innerHTML = filtered.map(r => `
+        <tr>
+          <td>${escapeHtml(r.year || currentDataset.year || '')}</td>
+          <td>${escapeHtml(r.stt)}</td>
+          <td>${escapeHtml(r.community)}</td>
+          <td>${escapeHtml(r.lo)}</td>
+          <td>${escapeHtml(r.khoanh)}</td>
+          <td>${escapeHtml(r.tieuKhu)}</td>
+          <td class="num">${fmtNum(r.supplyAreaHa, 2)}</td>
+          <td class="num">${fmtNum(r.kFactor, 2)}</td>
+          <td class="num">${fmtNum(r.payAreaHa, 3)}</td>
+          <td>${escapeHtml(r.status)}</td>
+          <td>${escapeHtml(r.note)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function syncFromGoogleSheets() {
+      const url = document.getElementById('sheetUrlInput').value.trim();
+      const statusEl = document.getElementById('statusText');
+      if (!url) {
+        statusEl.textContent = 'Vui lòng dán link Web App Google Sheets trước khi bấm đồng bộ.';
+        return;
+      }
+      localStorage.setItem(STORAGE_URL_KEY, url);
+      statusEl.textContent = 'Đang lấy dữ liệu mới nhất từ Google Sheets...';
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(data));
+        renderAll(data);
+        statusEl.textContent = `Đã đồng bộ thành công từ Google Sheets (Năm ${data.year}, ${data.commune}) lúc ${new Date().toLocaleTimeString('vi-VN')}.`;
+      } catch (err) {
+        statusEl.textContent = `Không tải được trực tiếp từ link Google Sheets (${err.message}). Hãy kiểm tra quyền truy cập Web App ("Anyone") hoặc dùng nút "Nạp file CSV".`;
+      }
+    }
+
+    function exportCsv() {
+      const records = currentDataset.records || [];
+      const headers = ['Nam', 'Xa', 'STT', 'Ben_cung_ung', 'Lo', 'Khoanh', 'Tieu_khu', 'DT_cung_ung_ha', 'He_so_K', 'DT_chi_tra_ha', 'Trang_thai', 'Ghi_chu'];
+      const lines = [headers.join(',')];
+      records.forEach(r => {
+        const row = [
+          r.year ?? currentDataset.year ?? '',
+          r.commune ?? currentDataset.commune ?? 'Đăk Long',
+          r.stt ?? '',
+          r.community ?? '',
+          r.lo ?? '',
+          r.khoanh ?? '',
+          r.tieuKhu ?? '',
+          r.supplyAreaHa ?? 0,
+          r.kFactor ?? 0,
+          r.payAreaHa ?? 0,
+          r.status ?? '',
+          r.note ?? ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        lines.push(row.join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `DVMTR_DakLong_${currentDataset.year || '2027'}.csv`;
+      a.click();
+    }
+
+    function handleCsvUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        const rows = text.split(/\r?\n/).filter(l => l.trim());
+        if (rows.length <= 1) return;
+        const parsed = [];
+        for (let i = 1; i < rows.length; i++) {
+          const cols = rows[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+          if (!cols.length) continue;
+          parsed.push({
+            year: parseInt(cols[0], 10) || 2027,
+            commune: cols[1] || 'Đăk Long',
+            stt: cols[2] || String(i),
+            community: cols[3] || 'Chưa xác định',
+            lo: cols[4] || '',
+            khoanh: cols[5] || '',
+            tieuKhu: cols[6] || '',
+            supplyAreaHa: parseFloat(String(cols[7] || '0').replace(',', '.')) || 0,
+            kFactor: parseFloat(String(cols[8] || '0.9').replace(',', '.')) || 0,
+            payAreaHa: parseFloat(String(cols[9] || '0').replace(',', '.')) || 0,
+            status: cols[10] || '',
+            note: cols[11] || ''
+          });
+        }
+        const nextData = {
+          updatedAt: new Date().toISOString(),
+          year: parsed[0]?.year || 2027,
+          commune: parsed[0]?.commune || 'Đăk Long',
+          records: parsed,
+          warnings: []
+        };
+        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(nextData));
+        renderAll(nextData);
+        document.getElementById('statusText').textContent = `Đã nạp ${parsed.length} dòng từ file CSV: ${file.name}`;
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    document.getElementById('btnSync').addEventListener('click', syncFromGoogleSheets);
+    document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+    document.getElementById('csvFileInput').addEventListener('change', handleCsvUpload);
+    document.getElementById('searchInput').addEventListener('input', () => renderDetailTable(currentDataset.records || []));
+    document.getElementById('communityFilter').addEventListener('change', () => renderDetailTable(currentDataset.records || []));
+
+    const savedUrl = localStorage.getItem(STORAGE_URL_KEY);
+    if (savedUrl) {
+      document.getElementById('sheetUrlInput').value = savedUrl;
+      syncFromGoogleSheets();
+    } else {
+      renderAll(currentDataset);
+    }
+  </script>
+</body>
+</html>
